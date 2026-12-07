@@ -1,0 +1,75 @@
+scikit-learn 1.9.1 | pandas 3.1.2 | numpy 2.5.5
+
+=== R1: practice batch ===
+Shape: (1500, 5)
+            amount         hour        items  distance_km  is_injected
+count  1500.000000  1500.000000  1500.000000  1500.000000  1500.000000
+mean    359.216907    14.658000     3.448000     8.720133     0.020000
+std     446.144472     4.082664     3.675909     5.779978     0.140047
+min       8.130000     0.000000     1.000000     0.500000     0.000000
+25%     246.995000    11.000000     2.000000     6.000000     0.000000
+50%     302.390000    15.000000     3.000000     8.100000     0.000000
+75%     353.235000    18.000000     4.000000    10.100000     0.000000
+max    4988.380000    21.000000    39.000000    59.700000     1.000000
+Max amount 4988.38 vs median amount 302.39
+is_injected counts: {0: 1470, 1: 30}
+
+=== R2: features ===
+Columns in X: ['amount', 'hour', 'items', 'distance_km'] | shape: (1500, 4)
+
+=== R3: Isolation Forest, contamination=0.02 ===
+Model: IsolationForest(contamination=0.02, n_estimators=200, random_state=42)
+label
+ 1    1470
+-1      30
+Name: count, dtype: int64
+Flagged rows (label = -1): 30 | expected about 0.02 x 1500 = 30
+
+=== R4: flags against the answer key ===
+label        -1     1
+is_injected          
+0             0  1470
+1            30     0
+Planted rows flagged: 30 of 30 | normal rows flagged (false alarms): 0
+10 lowest-score flagged rows (lower score = stranger):
+       amount  hour  items  distance_km  is_injected  label     score
+1486  3381.19     0     38         53.5            1     -1 -0.229395
+1499  3293.64     1     39         53.7            1     -1 -0.224177
+1482  4311.68     4     32         49.6            1     -1 -0.219265
+1481  4568.59     3     36         25.9            1     -1 -0.219265
+1491  4268.92     3     39         44.4            1     -1 -0.215736
+1471  2865.16     1     31         50.4            1     -1 -0.215194
+1474  4551.29     4     27         48.9            1     -1 -0.214112
+1475  4988.38     1     27         25.1            1     -1 -0.211953
+1479  3436.76     2     31         51.9            1     -1 -0.207919
+1492  2964.20     4     32         45.2            1     -1 -0.205509
+
+=== R5: second model, contamination=0.05 ===
+Model: IsolationForest(contamination=0.05, n_estimators=200, random_state=42)
+label_05     -1     1
+is_injected          
+0            45  1425
+1            30     0
+Flagged rows: 75 | planted rows flagged: 30 of 30 | false alarms: 45 (60% of the flags)
+Every row flagged at 0.02 is also flagged at 0.05: True
+Same row ranking in both models (scores differ by a constant): True
+Review capacity: about 40 per batch | 0.02 flags 30 | 0.05 flags 75
+
+=== R6: standardize and PCA (for the picture only) ===
+Explained variance ratio: PC1 0.7008 (70.1%) | PC2 0.1919 (19.2%) | sum 0.8928 (89.3%)
+Not shown in the 2D plot: 0.1072
+
+=== R7: PCA scatter plot ===
+Saved pca_flagged.png
+PC1 range: normal -1.55 to 1.48 | flagged 7.45 to 14.40
+
+=== R8: median profile, contamination=0.02 model ===
+         amount  hour  items  distance_km
+label                                    
+-1     3329.355   3.0   27.0         44.8
+ 1      300.390  15.0    3.0          8.0
+Flagged median / normal median:
+amount         11.08
+hour            0.20
+items           9.00
+distance_km     5.60
