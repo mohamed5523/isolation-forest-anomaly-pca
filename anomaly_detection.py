@@ -76,3 +76,30 @@ print(f'Flagged rows: {flagged_05} | planted rows flagged: {caught_05} of 30 | f
 print(f"Every row flagged at 0.02 is also flagged at 0.05: {(df.loc[df['label'] == -1, 'label_05'] == -1).all()}")
 print(f"Same row ranking in both models (scores differ by a constant): {np.ptp(df['score'] - df['score_05']) < 1e-9}")
 print(f'Review capacity: about {CAPACITY} per batch | 0.02 flags {(df["label"] == -1).sum()} | 0.05 flags {flagged_05}')
+
+print('\n=== R6: standardize and PCA (for the picture only) ===')
+X_scaled = StandardScaler().fit_transform(X)
+pca = PCA(n_components=2)
+pcs = pca.fit_transform(X_scaled)
+ratio = pca.explained_variance_ratio_
+print(f'Explained variance ratio: PC1 {ratio[0]:.4f} ({ratio[0]:.1%}) | PC2 {ratio[1]:.4f} ({ratio[1]:.1%}) | '
+      f'sum {ratio.sum():.4f} ({ratio.sum():.1%})')
+print(f'Not shown in the 2D plot: {1 - ratio.sum():.4f}')
+
+print('\n=== R7: PCA scatter plot ===')
+flagged = (df['label'] == -1).to_numpy()
+fig, ax = plt.subplots(figsize=(8, 6))
+ax.scatter(pcs[~flagged, 0], pcs[~flagged, 1], s=14, color='#257de0', alpha=0.45, marker='o',
+           label=f'Normal (label = 1, n = {(~flagged).sum()})')
+ax.scatter(pcs[flagged, 0], pcs[flagged, 1], s=46, color='#f47230', edgecolor='black', linewidth=0.6, marker='^',
+           label=f'Flagged (label = -1, n = {flagged.sum()})')
+ax.set_title('Isolation Forest flags (contamination = 0.02) on the first two principal components')
+ax.set_xlabel(f'PC1 ({ratio[0]:.0%})')
+ax.set_ylabel(f'PC2 ({ratio[1]:.0%})')
+ax.grid(alpha=0.3)
+ax.legend()
+fig.savefig(OUT / 'pca_flagged.png', dpi=150, bbox_inches='tight')
+plt.close(fig)
+print('Saved pca_flagged.png')
+print(f'PC1 range: normal {pcs[~flagged, 0].min():.2f} to {pcs[~flagged, 0].max():.2f} | '
+      f'flagged {pcs[flagged, 0].min():.2f} to {pcs[flagged, 0].max():.2f}')
