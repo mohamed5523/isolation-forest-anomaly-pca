@@ -103,3 +103,10 @@ plt.close(fig)
 print('Saved pca_flagged.png')
 print(f'PC1 range: normal {pcs[~flagged, 0].min():.2f} to {pcs[~flagged, 0].max():.2f} | '
       f'flagged {pcs[flagged, 0].min():.2f} to {pcs[flagged, 0].max():.2f}')
+
+print('\n=== R8: median profile, contamination=0.02 model ===')
+medians = df.groupby('label')[features].median()
+print(medians)
+ratios = medians.loc[-1] / medians.loc[1]
+print('Flagged median / normal median:')
+print(ratios.round(2).to_string())
