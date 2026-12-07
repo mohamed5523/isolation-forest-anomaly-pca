@@ -43,3 +43,20 @@ features = ['amount', 'hour', 'items', 'distance_km']
 X = df[features]  # is_injected is the answer key: it is only for checking, inside X it would leak the answer
 assert 'is_injected' not in X.columns
 print('Columns in X:', list(X.columns), '| shape:', X.shape)
+
+print('\n=== R3: Isolation Forest, contamination=0.02 ===')
+model = IsolationForest(n_estimators=200, contamination=0.02, random_state=42)
+model.fit(X)
+print('Model:', model)
+df['label'] = model.predict(X)
+df['score'] = model.decision_function(X)
+print(df['label'].value_counts())
+print(f"Flagged rows (label = -1): {(df['label'] == -1).sum()} | expected about 0.02 x {len(df)} = {0.02 * len(df):.0f}")
+
+print('\n=== R4: flags against the answer key ===')
+print(pd.crosstab(df['is_injected'], df['label']))
+caught = ((df['is_injected'] == 1) & (df['label'] == -1)).sum()
+false_alarms = ((df['is_injected'] == 0) & (df['label'] == -1)).sum()
+print(f'Planted rows flagged: {caught} of 30 | normal rows flagged (false alarms): {false_alarms}')
+print('10 lowest-score flagged rows (lower score = stranger):')
+print(df[df['label'] == -1].sort_values('score').head(10))
